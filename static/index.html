@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agentic Data Copilot · Josué Barros</title>
+<style>
+  :root{--bg:#070810;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.09);--ink:#e9ebf2;--muted:#8b90a3;--a:#6ee7ff;--b:#a78bfa}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(800px 400px at 10% -10%,rgba(110,231,255,.10),transparent 60%),radial-gradient(800px 400px at 100% 0%,rgba(167,139,250,.12),transparent 60%),var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,sans-serif}
+  .wrap{max-width:860px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:26px;margin:0 0 6px}
+  .grad{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+  .chat{display:flex;flex-direction:column;gap:10px;min-height:40vh}
+  .msg{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);white-space:pre-wrap;line-height:1.5}
+  .u{border-color:rgba(110,231,255,.3)}
+  .tool{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted)}
+  form{display:flex;gap:8px;margin-top:14px}
+  input{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d0f17;color:var(--ink);font-size:15px}
+  button{padding:12px 16px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--a),var(--b));color:#06101a;font-weight:700;cursor:pointer}
+  .hint{color:var(--muted);font-size:12px;margin-top:10px;font-family:ui-monospace,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Agentic <span class="grad">Data Copilot</span></h1>
+  <p class="sub">Tool-using agent over the live warehouse + project docs. Real tools: <code>query_warehouse</code>, <code>search_docs</code>. Traces returned per answer.</p>
+  <div class="chat" id="chat"></div>
+  <form id="f">
+    <input id="q" placeholder="Ask: how many repositories? which language is biggest?" autocomplete="off" />
+    <button>Ask</button>
+  </form>
+  <div class="hint" id="hint">grounded · tool-use · traced</div>
+</div>
+<script>
+const chat=document.getElementById('chat');
+function add(text,cls){const d=document.createElement('div');d.className='msg '+(cls||'');d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;}
+document.getElementById('f').addEventListener('submit',async(e)=>{
+  e.preventDefault();
+  const q=document.getElementById('q'); const v=q.value.trim(); if(!v) return; q.value='';
+  add('You: '+v,'u'); const wait=add('thinking…');
+  try{
+    const r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:v}]})});
+    const j=await r.json();
+    wait.remove();
+    add(j.answer||j.error||'No answer');
+    if(j.trace){ add('tools: '+(j.trace.tools.map(t=>t.name).join(', ')||'none')+' · tokens:'+j.trace.tokens+' · '+j.trace.latency_ms+'ms · trace:'+j.trace_id,'tool'); }
+  }catch(err){ wait.remove(); add('error: '+err.message); }
+});
+</script>
+</body>
+</html>
